@@ -1,0 +1,60 @@
+:root{--ground:#dfe5e2;--ink:#14211d;--night:#14211d;--paper:#fff;--rule:#9fafa8}
+*{box-sizing:border-box}
+html{scroll-behavior:auto;overflow-anchor:none}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 19px/1.5 'Brygada 1918',Georgia,serif}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #b23f0c;outline-offset:3px}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+img{display:block}
+sup{line-height:0;font-size:.7em}
+header{padding:clamp(20px,3vw,40px) max(4vw,20px) clamp(28px,4vw,56px)}
+h1{font-weight:400;font-size:clamp(42px,8.2vw,124px);line-height:.98;letter-spacing:-.025em;margin:clamp(26px,5vw,72px) 0 clamp(18px,2vw,30px);max-width:12em;text-wrap:balance}
+header p{margin:0 0 .6em;max-width:36em;font-size:clamp(19px,1.5vw,23px);text-wrap:pretty}
+.languages{display:flex;flex-wrap:wrap;gap:2px 22px;font-size:17px}
+.languages a{padding:6px 0;text-decoration:none;border-bottom:2px solid transparent}
+.languages a:hover,.languages a[aria-current]{border-color:currentColor}
+
+/* the walk; without JavaScript the picture, the cards and the sheet follow one another */
+.stage{position:relative;background:var(--night)}
+.photo img,.sheet img{width:100%;height:auto}
+.sheet{background:var(--paper)}
+.card{background:var(--night);color:#fff;padding:18px 24px 20px;font-size:clamp(20px,1.65vw,26px);line-height:1.34;text-wrap:pretty}
+.card p{margin:0}
+.card b{font-weight:600}
+.card h2{font-weight:400;font-size:clamp(33px,3.9vw,62px);line-height:1;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.card.patent{background:var(--paper);color:var(--ink);border:1.5px solid var(--ink)}
+.source{font-size:19px;line-height:1.4}
+.card .links{display:flex;flex-wrap:wrap;gap:0 22px;margin:4px 0 12px;font-size:17px}
+.card .links a{padding:4px 0}
+details{border-top:1px solid var(--rule);font-size:18px;line-height:1.42}
+summary{padding:9px 0;cursor:pointer}
+details p{padding:0 0 12px}
+.walking .walk{position:relative}
+.walking .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.walking .photo,.walking .sheet{position:absolute;left:0;top:0;transform-origin:0 0}
+.walking .photo{width:2752px;height:2064px;cursor:zoom-in}
+.walking .on-sheet .photo{pointer-events:none}
+.walking .photo:focus-visible{outline:none}
+.walking .stage:has(.photo:focus-visible)::after{content:"";position:absolute;inset:5px;outline:3px solid #e2622b;pointer-events:none;z-index:3}
+.card :focus-visible{outline-color:#e2622b}
+.walking .paper{position:absolute;inset:0;background:var(--paper);opacity:var(--sheet,0);pointer-events:none}
+.walking .sheet{width:var(--w);background:none}
+.walking .card{position:absolute;width:max-content;max-width:min(23em,92vw);max-height:88svh;overflow:auto;opacity:0;transform:translateY(36px);pointer-events:none;transition:opacity .3s,transform .45s cubic-bezier(.2,.8,.3,1)}
+.walking .card.title{max-width:min(46vw,640px)}
+.walking .card.shown{opacity:1;transform:none;pointer-events:auto}
+.dots{display:none}
+.walking .dots{position:fixed;right:6px;top:50%;transform:translateY(-50%);z-index:2;display:grid}
+.dots a{display:block;width:24px;height:26px;position:relative}
+.dots a::after{content:"";position:absolute;inset:8px 7px;border-radius:50%;background:#fff;border:1.5px solid var(--ink)}
+.dots a[aria-current]::after{background:#e2622b}
+.end{padding:clamp(48px,7vw,110px) max(4vw,20px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr));gap:36px clamp(28px,5vw,80px)}
+.end h2{font-weight:400;font-size:clamp(28px,2.6vw,40px);line-height:1.08;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+.end p{margin:0;max-width:34em;text-wrap:pretty}
+@media(max-width:699px){
+ .walking .card,.walking .card.title{width:calc(100vw - 32px);max-width:none;padding:14px 18px 16px}
+ .card{font-size:20px}.source,details{font-size:17px}
+}
+@media(max-height:480px){.card{font-size:17px;padding:10px 16px 12px}.card h2{font-size:30px}.source,details{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.walking .card{transition:none;transform:none}}
+@media(max-width:699px){.walking .dots{display:none}}
