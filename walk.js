@@ -39,15 +39,15 @@
     return (W < 700 ? all.slice(0, 1) : all).map(([x, y]) => [x, y, x + w, y + h]);
   }
 
-  // Find the closest camera that keeps `box` whole and clear of the card and cuts no other person at the edge.
-  function look(box, size, people, card, W, H, limit) {
+  // Find the closest camera that keeps `box` whole and clear of the card and cuts no other person at the edge, never farther than `least`.
+  function look(box, size, people, card, W, H, limit, least = 0) {
     const [pw, ph] = size, pad = Math.min(W, H) * 0.03, bw = box[2] - box[0], bh = box[3] - box[1];
     const places = card ? corners(card, W, H) : [null];
     const most = Math.min((W - 2 * pad) / bw, (H - 2 * pad) / bh, limit);
     const photo = size === PHOTO;
     let best = null;
     for (let k = 1; k > 0.3; k -= 0.04) {
-      const s = most * k;
+      const s = Math.max(most * k, least);
       for (let u = 0; u <= 1; u += 0.125)
         for (let v = 0; v <= 1; v += 0.125) {
           let x = pad + (W - 2 * pad - bw * s) * u - box[0] * s, y = pad + (H - 2 * pad - bh * s) * v - box[1] * s;
@@ -77,6 +77,7 @@
             if (!best || cost + more < best.cost) best = { cost: cost + more, x, y, s, place };
           });
         }
+      if (s === least) break;
     }
     return best;
   }
@@ -103,7 +104,11 @@
     fit(k.cards[0]);
     const [atLeft, atRight = atLeft] = corners(k.cards[0], W, H);
     k.cameras = [first, { ...first, place: hides(atRight) > hides(atLeft) + 0.1 ? atLeft : atRight }];
-    views.forEach((box, i) => k.cameras.push(look(box, PHOTO, people, k.cards[1 + i], W, H, 1.05)));
+    // the photograph never shrinks for a card, and it keeps its size where the camera can hardly come closer
+    views.forEach((box, i) => {
+      const at = (limit) => look(box, PHOTO, people, k.cards[1 + i], W, H, limit, first.s), near = at(1.05);
+      k.cameras.push(near.s > first.s * 1.08 ? near : at(first.s));
+    });
     const [near, full] = k.cards.slice(-2);
     k.cameras.push(look(W < 700 ? close : detail, sheet, [], near, W, H, 0.9), look([0, 0, ...sheet], sheet, [], full, W, H, 0.9));
     k.cards.forEach((card, i) => {
