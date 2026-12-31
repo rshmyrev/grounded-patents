@@ -84,7 +84,7 @@
 
   const walks = [...document.querySelectorAll(".walk")].map((el) => {
     const data = JSON.parse(el.dataset.walk), cards = [...el.querySelectorAll(".card")];
-    return { el, data, cards, stage: el.querySelector(".stage"), photo: el.querySelector(".photo"), sheet: el.querySelector(".sheet"), n: cards.length + 1 };
+    return { el, data, cards, stage: el.querySelector(".stage"), photo: el.querySelector(".photo"), sheet: el.querySelector(".sheet"), n: cards.length + 1, f: 0, drawn: null };
   });
   document.documentElement.classList.add("walking");
   let H = 0, W = 0, step = 0, place = null; // place: which picture and which step the reader is at
@@ -129,13 +129,26 @@
   };
   const put = (el, c) => { el.style.transform = `translate(${c.x}px,${c.y}px) scale(${c.s})`; };
 
-  function draw() {
+  // A notch of a mouse wheel moves the page by a jump, and a few notches make a whole move of the camera. So the camera follows
+  // the page with a short delay and covers the way evenly. It stands at k.f, the page at f, both in steps.
+  const DELAY = 110; // ms in which it covers two thirds of what is left
+  let last = 0;
+
+  // Draw what is on the screen; return whether the camera is still on its way.
+  function draw(now = 0) {
+    const pass = 1 - Math.exp(-clamp(now - last, 0, 100) / DELAY);
+    let moving = false;
+    last = now;
     if (walks[0].stage.clientWidth === W) place = null;
     for (const k of walks) {
       const top = k.el.getBoundingClientRect().top;
       if (walks[0].stage.clientWidth === W && top <= 0 && top + k.el.offsetHeight > H) place = { id: k.el.id, f: -top / step };
-      if (top > 2 * H || top < -k.el.offsetHeight - H) continue;
-      const f = clamp(-top / step, 0, k.n - 0.5), i = Math.min(k.n - 2, Math.floor(f)), raw = clamp((f - i - 0.45) / 0.5, 0, 1);
+      const target = clamp(-top / step, 0, k.n - 0.5), away = target - k.f;
+      const near = top < 2 * H && top > -k.el.offsetHeight - H;
+      if (!near || !now || calm.matches || Math.abs(away) > 1.5 || Math.abs(away) < 0.001) k.f = target;
+      else { k.f += away * pass; moving = true; }
+      if (!near || k.drawn === k.f) continue;
+      const f = k.drawn = k.f, i = Math.min(k.n - 2, Math.floor(f)), raw = clamp((f - i - 0.45) / 0.5, 0, 1);
       const t = calm.matches ? Math.round(raw) : ease(raw), turn = k.n - 3; // from this step to the next the sheet covers the photograph
       put(k.photo, i < turn ? between(k.cameras[i], k.cameras[i + 1], t) : k.cameras[turn]);
       put(k.sheet, i <= turn ? k.cameras[turn + 1] : between(k.cameras[turn + 1], k.cameras[turn + 2], t));
@@ -143,7 +156,11 @@
       k.stage.classList.toggle("on-sheet", i > turn || (i === turn && t > 0.5));
       k.cards.forEach((card, j) => card.classList.toggle("shown", f >= j + (W < 700 && !j ? 0.35 : 0.65) && (f < j + 1.5 || j === k.cards.length - 1)));
     }
+    return moving;
   }
+
+  let queued = 0;
+  function frame(now) { queued = draw(now) ? requestAnimationFrame(frame) : 0; }
 
   const go = ({ id, f }) => scrollTo(0, scrollY + document.getElementById(id).getBoundingClientRect().top + f * step);
 
@@ -153,7 +170,7 @@
     W = stage.clientWidth;
     H = stage.clientHeight;
     step = H * 0.8;
-    walks.forEach(plan);
+    walks.forEach((k) => { plan(k); k.drawn = null; });
     if (was) go(was); // the reader stays at the same step when the window or the phone turns
     draw();
   }
@@ -165,8 +182,11 @@
   if (left?.id) place = left;
   addEventListener("pagehide", () => { history.scrollRestoration = "manual"; store?.setItem(location.pathname, JSON.stringify(place || { y: scrollY })); });
 
-  let queued = 0;
-  addEventListener("scroll", () => { queued ||= requestAnimationFrame(() => { queued = 0; draw(); }); }, { passive: true });
+  addEventListener("scroll", () => {
+    if (queued) return;
+    last = performance.now();
+    queued = requestAnimationFrame(frame);
+  }, { passive: true });
   new ResizeObserver(measure).observe(walks[0].stage);
   document.fonts?.ready.then(() => {
     measure();
